@@ -155,6 +155,30 @@ function fila(){
       <div class="row" style="border:0"><span><label class="small"><input type="checkbox"> Descontar atraso (opcional)</label></span><span><button class="btn" data-fl="ok">Salvar nota e aprovar</button> <button class="btn sec" data-fl="aj">Pedir ajuste</button></span></div></div>`;}
   return h;
 }
+// ---------- Texto para o Diário de Classe (modelo) ----------
+const dc={ativ:{corr:true,orient:true,duv:false},manual:null};
+function textoDiario(){
+  const N=ALUNOS.length;const f=[];
+  ETAPAS.forEach((e,j)=>{
+    const c={fim:0,aval:0,and:0,nao:0,ajus:0,bloq:0};ALUNOS.forEach(a=>c[a[1][j]]++);
+    const nome=`Etapa ${e.n} (${e.t})`;
+    if(c.bloq===N){f.push(`${nome} ainda não foi liberada`);return}
+    if(c.fim===N){f.push(`${nome} concluída e avaliada por todos os ${N} alunos`);return}
+    const p=[];if(c.fim)p.push(`${c.fim} concluída(s)`);if(c.and)p.push(`${c.and} em andamento`);if(c.aval)p.push(`${c.aval} aguardando correção`);if(c.ajus)p.push(`${c.ajus} em ajuste`);if(c.nao)p.push(`${c.nao} ainda não iniciada(s)`);
+    f.push(`${nome}: ${p.join(', ')}`);
+  });
+  const a=[];if(dc.ativ.corr)a.push('corrigiu as entregas pendentes');if(dc.ativ.orient)a.push('orientou individualmente os alunos que ainda não iniciaram ou que precisam de ajuste');if(dc.ativ.duv)a.push('esclareceu dúvidas coletivas sobre os lançamentos');
+  const aula=a.length?` Nesta aula, o professor ${a.join(' e ')}.`:'';
+  return `Acompanhamento do Projeto Interdisciplinar (Contabilidade Intermediária, Contabilidade Avançada e Análise Gerencial de Balanços) na plataforma digital da turma. Situação em ${new Date().toLocaleDateString('pt-BR')}, com ${N} alunos acompanhados: ${f.join('; ')}.${aula} Os prazos das etapas são de referência; entregas fora do prazo são aceitas e apenas sinalizadas ao professor.`;
+}
+function cartaoDiario(){
+  const t=dc.manual!==null?dc.manual:textoDiario();
+  const ck=(k,l)=>`<label class="small" style="margin-right:12px"><input type="checkbox" data-dck="${k}" ${dc.ativ[k]?'checked':''}> ${l}</label>`;
+  return `<div class="card"><h3>📋 Texto para o Diário de Classe</h3><p class="small soft">Gerado com a situação da turma hoje (Visão geral). Marque o que fez na aula, ajuste se quiser e copie para o Professor On-line.</p>
+  <div style="margin-bottom:6px">${ck('corr','Corrigi entregas')}${ck('orient','Orientei individualmente')}${ck('duv','Esclareci dúvidas coletivas')}</div>
+  <textarea id="dctxt" rows="7" style="width:100%">${t.replace(/</g,'&lt;')}</textarea>
+  <div class="row" style="border:0"><span class="small soft" id="dcmsg">${dc.msg||'Os números vêm da Visão geral; nenhum nome de aluno entra no texto.'}</span><span><button class="btn sec" data-dc="reset">Gerar de novo</button> <button class="btn" data-dc="copy">Copiar texto</button></span></div></div>`;
+}
 function prof(){
   const t=tela.prof;
   let side=`<div class="side"><div class="id">Prof. Jorge · Turma 2026.2</div>`;
@@ -169,6 +193,7 @@ function prof(){
       <div class="card"><div class="num">1</div><div>aluno sem período anterior (AGB)</div><button class="btn sec" data-go="planejar" style="margin-top:6px">Cadastrar</button></div></div>
       <div class="card"><h3>Quem precisa de você agora</h3>
       ${[['Aluno B','Etapa 4 · Rescisão aguarda correção','Corrigir esta entrega'],['Aluno E','Etapa 1 · Nota aguarda avaliação','Corrigir esta entrega'],['Aluno D','Etapa 3 · não iniciou (prazo de referência passou)','Enviar orientação']].map(r=>`<div class="row"><span><b>${r[0]}</b> · ${r[1]}</span><button class="btn" data-go="corrigir">${r[2]}</button></div>`).join('')}</div>
+      ${cartaoDiario()}
       <p class="small soft">Reúne Sala de aula, Painel da turma e "Hoje" em uma única tela inicial.</p>`;
   }else if(t==='acompanhar'){
     const x=abas('acompanhar',[['geral','Visão geral das 6 etapas'],['doc1','Etapa 1 · Documentos'],['aluno','Por aluno'],['etapa','Por etapa']]);
@@ -224,9 +249,17 @@ function render(){
   document.querySelectorAll('#modo button').forEach(b=>b.classList.toggle('on',b.dataset.m===modo));
   $('#corpo').innerHTML=(modo==='prop'?(papel==='aluno'?aluno():prof()):modo==='hoje'?hoje():mapa())+(modo==='prop'?'':'');
 }
+document.addEventListener('input',e=>{if(e.target.id==='dctxt')dc.manual=e.target.value;});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.dck;if(k){dc.ativ[k]=e.target.checked;dc.manual=null;dc.msg='';render();}});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.fl){const v=b.dataset.fl;
+  if(b.dataset.dc){const v=b.dataset.dc;
+    if(v==='reset'){dc.manual=null;dc.msg='Texto gerado de novo com a situação atual.';}
+    else{const ta=document.getElementById('dctxt');ta.select();let ok=false;
+      try{navigator.clipboard.writeText(ta.value).then(()=>{},()=>{});ok=true;}catch(_){}
+      try{ok=document.execCommand('copy')||ok;}catch(_){}
+      dc.msg=ok?'Texto copiado. Cole no Diário de Classe do Professor On-line.':'Selecione o texto e use Ctrl+C.';dc.manual=ta.value;}}
+  else if(b.dataset.fl){const v=b.dataset.fl;
     if(v.startsWith('sel:')){fl.sel=+v.slice(4);fl.msg='';}
     else if(v==='ok'){fl.msg='Nota salva e etapa aprovada (exemplo). O aluno vê a nota e o retorno.';fl.sel=null;}
     else if(v==='aj'){fl.msg='Pedido de ajuste enviado ao aluno (exemplo).';fl.sel=null;}}
