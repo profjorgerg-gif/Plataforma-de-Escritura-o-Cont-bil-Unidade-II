@@ -156,7 +156,7 @@ function fila(){
   return h;
 }
 // ---------- Texto para o Diário de Classe (modelo) ----------
-const dc={ativ:{corr:true,orient:true,duv:false},manual:null};
+const dc={ativ:{corr:true,orient:true,duv:false,nomes:false},manual:null};
 function textoDiario(){
   const N=ALUNOS.length;const f=[];
   ETAPAS.forEach((e,j)=>{
@@ -169,15 +169,20 @@ function textoDiario(){
   });
   const a=[];if(dc.ativ.corr)a.push('corrigiu as entregas pendentes');if(dc.ativ.orient)a.push('orientou individualmente os alunos que ainda não iniciaram ou que precisam de ajuste');if(dc.ativ.duv)a.push('esclareceu dúvidas coletivas sobre os lançamentos');
   const aula=a.length?` Nesta aula, o professor ${a.join(' e ')}.`:'';
-  return `Acompanhamento do Projeto Interdisciplinar (Contabilidade Intermediária, Contabilidade Avançada e Análise Gerencial de Balanços) na plataforma digital da turma. Situação em ${new Date().toLocaleDateString('pt-BR')}, com ${N} alunos acompanhados: ${f.join('; ')}.${aula} Os prazos das etapas são de referência; entregas fora do prazo são aceitas e apenas sinalizadas ao professor.`;
+  let nomes='';
+  if(dc.ativ.nomes){
+    const lis=(a)=>a.length?(a.length>1?'Etapas ':'Etapa ')+a.join(', ').replace(/, (\d+)$/,' e $1'):'nenhuma';
+    nomes=' Situação por aluno: '+ALUNOS.map(([n,s])=>{const c=[],e=[],pe=[];s.forEach((x,j)=>{if(x==='fim')c.push(j+1);else if(x==='and'||x==='aval'||x==='ajus')e.push(j+1);else if(x==='nao')pe.push(j+1);});return `${n}: concluídas, ${lis(c)}; em andamento, ${lis(e)}; pendentes, ${lis(pe)}`;}).join('. ')+'.';
+  }
+  return `Acompanhamento do Projeto Interdisciplinar (Contabilidade Intermediária, Contabilidade Avançada e Análise Gerencial de Balanços) na plataforma digital da turma. Situação em ${new Date().toLocaleDateString('pt-BR')}, com ${N} alunos acompanhados: ${f.join('; ')}.${nomes}${aula} Os prazos das etapas são de referência; entregas fora do prazo são aceitas e apenas sinalizadas ao professor.`;
 }
 function cartaoDiario(){
   const t=dc.manual!==null?dc.manual:textoDiario();
   const ck=(k,l)=>`<label class="small" style="margin-right:12px"><input type="checkbox" data-dck="${k}" ${dc.ativ[k]?'checked':''}> ${l}</label>`;
   return `<div class="card"><h3>📋 Texto para o Diário de Classe</h3><p class="small soft">Gerado com a situação da turma hoje (Visão geral). Marque o que fez na aula, ajuste se quiser e copie para o Professor On-line.</p>
-  <div style="margin-bottom:6px">${ck('corr','Corrigi entregas')}${ck('orient','Orientei individualmente')}${ck('duv','Esclareci dúvidas coletivas')}</div>
+  <div style="margin-bottom:6px">${ck('corr','Corrigi entregas')}${ck('orient','Orientei individualmente')}${ck('duv','Esclareci dúvidas coletivas')}<span style="border-left:1px solid var(--line);padding-left:12px">${ck('nomes','Incluir situação de cada aluno (com nomes)')}</span></div>
   <textarea id="dctxt" rows="7" style="width:100%">${t.replace(/</g,'&lt;')}</textarea>
-  <div class="row" style="border:0"><span class="small soft" id="dcmsg">${dc.msg||'Os números vêm da Visão geral; nenhum nome de aluno entra no texto.'}</span><span><button class="btn sec" data-dc="reset">Gerar de novo</button> <button class="btn" data-dc="copy">Copiar texto</button></span></div></div>`;
+  <div class="row" style="border:0"><span class="small soft" id="dcmsg">${dc.msg||'Os números vêm da Visão geral; os nomes só entram se você marcar a última opção.'}</span><span><button class="btn sec" data-dc="reset">Gerar de novo</button> <button class="btn" data-dc="copy">Copiar texto</button></span></div></div>`;
 }
 function prof(){
   const t=tela.prof;
