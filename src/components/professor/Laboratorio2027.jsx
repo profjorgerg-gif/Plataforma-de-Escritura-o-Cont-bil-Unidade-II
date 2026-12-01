@@ -245,7 +245,7 @@ export default function Laboratorio2027({ turma }) {
       {modo === "n" && (
         <div>
           <p style={{ color: "var(--ink-soft)", fontSize: 13.5, margin: "0 0 8px" }}>Modelo clicável da nova navegação do aluno e do professor, com dados de exemplo. Não altera o sistema atual.</p>
-          <iframe title="Protótipo de navegação" src={(import.meta.env.BASE_URL || "/") + "prototipos/navegacao.html"} style={{ width: "100%", height: "78vh", minHeight: 560, border: "1px solid var(--line)", background: "var(--card)" }} />
+          <iframe title="Protótipo de navegação" src={(import.meta.env.BASE_URL || "/") + "prototipos/navegacao.html?v=" + Date.now()} style={{ width: "100%", height: "78vh", minHeight: 560, border: "1px solid var(--line)", background: "var(--card)" }} />
         </div>
       )}
 
