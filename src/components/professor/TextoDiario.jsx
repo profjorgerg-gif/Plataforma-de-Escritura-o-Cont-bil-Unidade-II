@@ -4,7 +4,9 @@ import { useMemo, useRef, useState } from "react";
 // (mesmos dados da Visão geral) para o professor copiar e colar no Professor On-line. Não grava nada.
 // dados = [{ nome, s: ["fim"|"aval"|"and"|"nao"|"ajus"|"bloq" × 6 etapas] }]; etapas = [{ n, titulo }]
 const bonito = (n) => String(n || "").toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, (x) => x.toLowerCase());
-const lis = (a) => (a.length ? (a.length > 1 ? "Etapas " : "Etapa ") + a.join(", ").replace(/, (\d+)$/, " e $1") : "nenhuma");
+const lisE = (a) => a.join(", ").replace(/, (E\d+)$/, " e $1");
+const ORDEM = ["fim", "aval", "ajus", "and", "nao"];
+const ROT = { fim: "concluída", aval: "entregue, aguardando correção", ajus: "em ajuste", and: "em andamento", nao: "não iniciada" };
 
 export function montarTexto(dados, etapas, ativ) {
   const N = dados.length;
@@ -32,9 +34,10 @@ export function montarTexto(dados, etapas, ativ) {
   let nomes = "";
   if (ativ.nomes) {
     nomes = " Situação por aluno: " + dados.map((d) => {
-      const c = [], e = [], pe = [];
-      d.s.forEach((x, j) => { if (x === "fim") c.push(j + 1); else if (x === "and" || x === "aval" || x === "ajus") e.push(j + 1); else if (x === "nao") pe.push(j + 1); });
-      return bonito(d.nome) + ": concluídas, " + lis(c) + "; em andamento, " + lis(e) + "; pendentes, " + lis(pe);
+      const g = {};
+      d.s.forEach((x, j) => { if (x !== "bloq") (g[x] = g[x] || []).push("E" + (j + 1)); });
+      const partes = ORDEM.filter((k) => g[k]).map((k) => lisE(g[k]) + " " + ROT[k]);
+      return bonito(d.nome) + " " + (partes.length ? partes.join("; ") : "sem etapas liberadas");
     }).join(". ") + ".";
   }
   return "Acompanhamento do Projeto Interdisciplinar (Contabilidade Intermediária, Contabilidade Avançada e Análise Gerencial de Balanços) na plataforma digital da turma. Situação em " + new Date().toLocaleDateString("pt-BR") + ", com " + N + " alunos acompanhados: " + f.join("; ") + "." + nomes + aula + " Os prazos das etapas são de referência; entregas fora do prazo são aceitas e apenas sinalizadas ao professor.";
