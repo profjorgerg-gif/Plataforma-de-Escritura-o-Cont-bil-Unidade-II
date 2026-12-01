@@ -2,6 +2,7 @@ import { useState } from "react";
 import { serverTimestamp } from "firebase/firestore";
 import { criarChamadoNumerado } from "../../lib/chamados.js";
 import DashboardCiclo from "./DashboardCiclo.jsx";
+import TextoDiario from "./TextoDiario.jsx";
 import { GRUPOS_ETAPAS, ETAPAS as ETAPAS_BASE, notaDaEtapa, fmtNota, limitaNota, entregaEmAtraso } from "../../lib/avaliacao.js";
 import { resumoAtividade, situacaoEmpregado, PASSOS_CONTRACHEQUE } from "../../lib/folhaAtividade.js";
 import { casoDoEmpregado, opcoesDoEmpregado } from "../../lib/enunciadosCA.js";
@@ -415,6 +416,7 @@ function PainelEtapas({ turma, aba, onSelecionarAluno, onIrAba, onIr }) {
             </div>
           </div>
         </div>
+        <TextoDiario dados={dados.map((d) => ({ nome: d.a.nome, s: d.cels.map((c) => c.s) }))} etapas={ETAPAS} />
       </>
     );
   }
